@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Eliminador de silencios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+<style>
+:root{
+  --bg:#070b12; --bg2:#0a101b; --panel:#0d1522; --panel2:#101a2b; --line:#1d2c42; --line2:#2a3d5c;
+  --txt:#e8eef7; --mut:#93a5bd; --dim:#647892;
+  --cyan:#22d3ee; --cyan2:#0ea5c6; --green:#2ee6a8; --red:#fb4d6d; --amber:#fbbf24; --violet:#a78bfa;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{scrollbar-color:#2a3d5c #0a101b}
+body{
+  margin:0;background:
+    radial-gradient(900px 420px at 85% -120px, rgba(34,211,238,.10), transparent 60%),
+    radial-gradient(700px 380px at -10% 30%, rgba(167,139,250,.07), transparent 60%),
+    var(--bg);
+  color:var(--txt);font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:15px;line-height:1.45;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.wrap{max-width:1280px;margin:0 auto;padding:14px 14px 34px}
+
+/* ---------- barra superior ---------- */
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:2px 0 14px}
+.intro{flex:1 1 260px;min-width:0}
+.intro h1{font-size:21px;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.01em}
+.intro p{margin:3px 0 0;color:var(--mut);font-size:13.5px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
+  border:1px solid rgba(46,230,168,.35);background:rgba(46,230,168,.08);color:var(--green);
+  font-size:12.5px;font-weight:700;white-space:nowrap}
+.badge.info{border-color:rgba(34,211,238,.35);background:rgba(34,211,238,.08);color:var(--cyan)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;
+  padding:8px 16px;border-radius:11px;border:1px solid var(--line2);background:var(--panel2);
+  font-weight:700;font-size:14px;transition:border-color .15s,background .15s,transform .05s}
+.btn:hover{border-color:#3a5578;background:#13203a}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:linear-gradient(180deg,#19b8dd,#0b8fb3);border-color:#25c7ec;color:#04222e}
+.btn.primary:hover{background:linear-gradient(180deg,#2cc8ec,#0ea2c6)}
+.btn.green{background:linear-gradient(180deg,#2ee6a8,#14b981);border-color:#3df0b8;color:#03251a}
+.btn.small{min-height:36px;padding:6px 12px;font-size:13px;border-radius:9px}
+.btn.danger{border-color:rgba(251,77,109,.5);color:#ff8fa5}
+
+/* ---------- estructura ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:14px;align-items:start}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:var(--r);padding:16px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.card h2{font-size:15.5px;margin:0 0 4px;font-weight:800}
+.card .sub{color:var(--mut);font-size:13px;margin:0 0 12px}
+
+/* ---------- escenario / archivo ---------- */
+.filebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  border:1.5px dashed var(--line2);border-radius:13px;padding:11px 13px;margin-bottom:12px;background:rgba(10,16,27,.55)}
+.filebar .fic{width:40px;height:40px;flex:none;border-radius:10px;display:grid;place-items:center;
+  background:rgba(34,211,238,.12);color:var(--cyan);font-size:19px}
+.filebar .fmeta{flex:1 1 180px;min-width:0}
+.filebar .fname{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filebar .finfo{color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{position:relative;border-radius:13px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.stage video{display:block;width:100%;max-height:46vh;background:#000}
+.audioart{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  min-height:190px;background:
+    radial-gradient(420px 200px at 50% 0%,rgba(34,211,238,.16),transparent 65%),
+    linear-gradient(180deg,#0c1626,#081020);text-align:center;padding:22px}
+.audioart .disc{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;font-size:30px;color:var(--cyan);
+  background:radial-gradient(circle at 50% 50%,#16263f 0 26%,#0d1a2e 27% 58%,#132540 59% 100%);
+  border:1px solid var(--line2);box-shadow:0 0 0 6px rgba(34,211,238,.06)}
+.audioart .aname{font-weight:800;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.audioart .ahint{color:var(--mut);font-size:13px}
+[hidden]{display:none!important}
+#dropOverlay{position:fixed;inset:0;z-index:50;display:none;place-items:center;
+  background:rgba(5,10,18,.82);backdrop-filter:blur(3px)}
+#dropOverlay.on{display:grid}
+#dropOverlay .box{border:2.5px dashed var(--cyan);border-radius:20px;padding:44px 54px;text-align:center;
+  font-size:20px;font-weight:800;background:rgba(13,21,34,.9)}
+#dropOverlay .box small{display:block;color:var(--mut);font-weight:600;font-size:14px;margin-top:6px}
+
+/* ---------- forma de onda y transporte ---------- */
+.wavewrap{position:relative}
+canvas#wave{display:block;width:100%;height:196px;border-radius:12px;background:#060b13;
+  border:1px solid var(--line);touch-action:pan-y;cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--mut);font-size:12.5px;margin-top:9px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.transport{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:13px}
+.transport .time{font-family:"JetBrains Mono",monospace;font-size:14px;background:#081020;
+  border:1px solid var(--line);border-radius:9px;padding:8px 12px;min-height:40px;display:inline-flex;align-items:center}
+.transport .spacer{flex:1}
+.switch{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:13.5px;cursor:pointer;
+  min-height:40px;padding:4px 2px;user-select:none}
+.switch input{appearance:none;width:46px;height:26px;flex:none;border-radius:999px;background:#22334f;
+  position:relative;cursor:pointer;transition:background .15s;margin:0;border:1px solid var(--line2)}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+  background:#cbd8ea;transition:left .15s,background .15s}
+.switch input:checked{background:#0d9488}
+.switch input:checked::after{left:22px;background:#fff}
+select.sel{background:#081020;border:1px solid var(--line2);border-radius:9px;min-height:40px;padding:6px 10px;font-weight:700}
+
+/* ---------- estadísticas ---------- */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#081020;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.stat .k{color:var(--mut);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.stat .v{font-family:"JetBrains Mono",monospace;font-size:21px;font-weight:700;margin-top:2px}
+.stat .v small{font-size:12.5px;color:var(--mut)}
+.stat.hl{border-color:rgba(46,230,168,.4)}
+.stat.hl .v{color:var(--green)}
+.stat.cy .v{color:var(--cyan)}
+.savemeter{height:9px;border-radius:99px;background:#16263f;margin-top:12px;overflow:hidden}
+.savemeter i{display:block;height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,var(--cyan2),var(--green));transition:width .35s}
+.savenote{color:var(--mut);font-size:12.5px;margin-top:7px}
+
+/* ---------- controles ---------- */
+.profiles{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px}
+.chip{min-height:38px;padding:7px 14px;border-radius:999px;border:1px solid var(--line2);
+  background:#0a1424;font-weight:700;font-size:13.5px}
+.chip:hover{border-color:#3a5578}
+.chip.on{background:rgba(34,211,238,.16);border-color:var(--cyan);color:var(--cyan)}
+.ctl{margin-bottom:15px}
+.ctl .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ctl label{font-weight:700;font-size:14px}
+.ctl .val{font-family:"JetBrains Mono",monospace;color:var(--cyan);font-weight:700;font-size:14px;white-space:nowrap}
+.ctl .hint{color:var(--dim);font-size:12.5px;margin-top:3px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:#22334f}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;
+  background:var(--cyan);border:3px solid #06222e;margin-top:-9px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:#22334f}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--cyan);border:3px solid #06222e}
+.treat{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}
+.treat label{display:block;border:1px solid var(--line2);border-radius:12px;padding:11px 12px;cursor:pointer;background:#0a1424}
+.treat label:has(input:checked){border-color:var(--cyan);background:rgba(34,211,238,.10)}
+.treat input{accent-color:var(--cyan);width:17px;height:17px;vertical-align:-3px;margin-right:7px}
+.treat b{font-size:13.5px}
+.treat span{display:block;color:var(--mut);font-size:12.5px;margin-top:4px}
+.ctlrow{display:flex;flex-wrap:wrap;gap:9px;margin-top:4px}
+
+/* ---------- segmentos ---------- */
+.segtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:11px}
+.segtools .spacer{flex:1}
+.seglist{max-height:392px;overflow:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px}
+.seg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#081020;border:1px solid var(--line);
+  border-radius:11px;padding:8px 11px}
+.seg.keep{box-shadow:inset 3px 0 0 var(--green)}
+.seg.cut{box-shadow:inset 3px 0 0 var(--red);opacity:.88}
+.seg .tag{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.seg.keep .tag{background:rgba(46,230,168,.14);color:var(--green)}
+.seg.cut .tag{background:rgba(251,77,109,.14);color:#ff8fa5}
+.seg .times{font-family:"JetBrains Mono",monospace;font-size:12.8px;color:var(--mut);flex:1 1 190px;min-width:0}
+.seg .times b{color:var(--txt)}
+.seg .btn{min-height:36px}
+.empty{color:var(--mut);text-align:center;padding:22px 10px;border:1px dashed var(--line2);border-radius:12px}
+
+/* ---------- exportación ---------- */
+.expgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.expgrid .btn{width:100%}
+.expgrid .wide{grid-column:1/-1}
+.explabel{color:var(--mut);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin:15px 0 8px}
+.explabel:first-of-type{margin-top:2px}
+.progress{display:none;margin-top:13px}
+.progress.on{display:block}
+.progress .bar{height:10px;border-radius:99px;background:#16263f;overflow:hidden}
+.progress .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan2),var(--green));transition:width .2s}
+.progress .ptext{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:7px;color:var(--mut);font-size:13px}
+.status{display:none;margin-top:13px;border-radius:11px;padding:11px 13px;font-size:13.5px;border:1px solid var(--line2);background:#0a1424}
+.status.on{display:block}
+.status.err{border-color:rgba(251,77,109,.55);background:rgba(251,77,109,.09);color:#ffc2cd}
+.status.ok{border-color:rgba(46,230,168,.5);background:rgba(46,230,168,.08);color:#b9f5de}
+.notes{color:var(--mut);font-size:13px}
+.notes li{margin-bottom:6px}
+.notes ul{margin:0;padding-left:19px}
+kbd{background:#16263f;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;
+  padding:0 6px;font-family:"JetBrains Mono",monospace;font-size:11.5px}
+
+@media (max-width:980px){
+  .layout{display:flex;flex-direction:column}
+  .col{display:contents}
+  #cardStage{order:1}#cardWave{order:2}#cardStats{order:3}#cardControls{order:4}
+  #cardSegments{order:5}#cardExport{order:6}#cardNotes{order:7}
+  .card{width:100%}
+  canvas#wave{height:168px}
+  .stage video{max-height:52vh}
+}
+@media (max-width:520px){
+  .wrap{padding:10px 10px 30px}
+  .intro h1{font-size:19px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat .v{font-size:18px}
+  .treat{grid-template-columns:1fr}
+  .transport .btn{flex:1 1 auto}
+  .seg .times{flex-basis:100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Silencios">
+<meta name="apple-mobile-web-app-capable" content="yes"></head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="intro">
+      <h1>Eliminador automático de silencios</h1>
+      <p>Corta las pausas de tu vídeo o podcast y quédate con la voz. Sin publicidad y sin subir el archivo a ningún sitio.</p>
+    </div>
+    <div class="badges">
+      <span class="badge">🔒 100 % en tu navegador</span>
+      <span class="badge info" id="fileBadge">Muestra de prueba</span>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="col">
+      <!-- Escenario -->
+      <section class="card" id="cardStage">
+        <div class="filebar">
+          <div class="fic" id="fileIcon">🎬</div>
+          <div class="fmeta">
+            <div class="fname" id="fileName">muestra-vlog.wav</div>
+            <div class="finfo" id="fileInfo">Muestra generada en la página para probar sin cargar nada</div>
+          </div>
+          <button class="btn small" id="btnSample" type="button">Muestra de prueba</button>
+          <button class="btn primary small" id="btnOpen" type="button">⬆ Abrir vídeo o audio</button>
+          <input type="file" id="fileInput" hidden
+            accept="video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/ogg,.mp4,.webm,.mov,.mp3,.wav,.m4a,.ogg">
+        </div>
+        <div class="stage">
+          <video id="videoEl" playsinline preload="auto" hidden></video>
+          <div class="audioart" id="audioArt">
+            <div class="disc">🎙️</div>
+            <div class="aname" id="audioName">muestra-vlog.wav</div>
+            <div class="ahint">Audio listo: pulsa Reproducir y escúchalo saltando los silencios.</div>
+          </div>
+        </div>
+        <p class="sub" style="margin:11px 0 0">Arrastra aquí tu archivo o ábrelo con el botón. Vídeo MP4, WebM o MOV · Audio MP3, WAV, M4A u OGG.</p>
+      </section>
+
+      <!-- Forma de onda -->
+      <section class="card" id="cardWave">
+        <h2>Forma de onda</h2>
+        <p class="sub">Toca la onda para moverte. Doble toque en un tramo para conservarlo o cortarlo a mano.</p>
+        <div class="wavewrap"><canvas id="wave" aria-label="Forma de onda con los silencios marcados"></canvas></div>
+        <div class="legend">
+          <span><i style="background:var(--cyan)"></i>Voz conservada</span>
+          <span><i style="background:var(--red)"></i>Silencio cortado</span>
+          <span><i style="background:var(--amber)"></i>Umbral de silencio</span>
+        </div>
+        <div class="transport">
+          <button class="btn primary" id="btnPlay" type="button">▶ Reproducir</button>
+          <button class="btn" id="btnStop" type="button" aria-label="Detener y volver al principio">⏹</button>
+          <button class="btn" id="btnNext" type="button">Ir al siguiente corte</button>
+          <span class="time"><span id="tCur">0:00.0</span>&nbsp;/&nbsp;<span id="tDur">0:00.0</span></span>
+          <span class="spacer"></span>
+          <label class="switch"><input type="checkbox" id="chkSkip" checked> Saltar silencios</label>
+          <select class="sel" id="selSpeed" aria-label="Velocidad de reproducción">
+            <option value="0.5">0,5×</option><option value="0.75">0,75×</option>
+            <option value="1" selected>1×</option><option value="1.25">1,25×</option>
+            <option value="1.5">1,5×</option><option value="2">2×</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Segmentos -->
+      <section class="card" id="cardSegments">
+        <h2>Segmentos detectados <span style="color:var(--dim);font-weight:600">(edición manual)</span></h2>
+        <p class="sub">Si el automático se equivoca en un tramo, consérvalo o córtalo tú.</p>
+        <div class="segtools">
+          <button class="chip on" type="button" data-filter="todos">Todos</button>
+          <button class="chip" type="button" data-filter="voz">Voz</button>
+          <button class="chip" type="button" data-filter="silencio">Silencios</button>
+          <span class="spacer"></span>
+          <button class="btn small" id="btnRestore" type="button">Restaurar automáticos</button>
+        </div>
+        <div class="seglist" id="segList"></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <!-- Estadísticas -->
+      <section class="card" id="cardStats">
+        <h2>Resultado</h2>
+        <p class="sub" id="statsSub">Con los ajustes actuales, esto es lo que quedaría.</p>
+        <div class="stats">
+          <div class="stat"><div class="k">Duración original</div><div class="v" id="stOrig">–</div></div>
+          <div class="stat cy"><div class="k">Duración limpia</div><div class="v" id="stClean">–</div></div>
+          <div class="stat hl"><div class="k">Tiempo ahorrado</div><div class="v" id="stSaved">–</div></div>
+          <div class="stat"><div class="k">Cortes</div><div class="v" id="stCuts">–</div></div>
+        </div>
+        <div class="savemeter"><i id="saveBar"></i></div>
+        <div class="savenote" id="saveNote">—</div>
+      </section>
+
+      <!-- Controles -->
+      <section class="card" id="cardControls">
+        <h2>Ajustes de detección</h2>
+        <p class="sub">Perfiles rápidos según el formato, y luego afina a mano si hace falta.</p>
+        <div class="profiles" id="profiles">
+          <button class="chip" type="button" data-profile="youtube">YouTube / Vlog</button>
+          <button class="chip" type="button" data-profile="podcast">Podcast / Entrevista</button>
+          <button class="chip" type="button" data-profile="reels">Reels / TikTok rápido</button>
+          <button class="chip" type="button" data-profile="clases">Clase / Ponencia</button>
+          <button class="chip" type="button" id="btnAutoThr">Umbral automático</button>
+        </div>
+
+        <div class="ctl">
+          <div class="row"><label for="rngThr">Umbral de silencio</label><span class="val" id="valThr">−38 dB</span></div>
+          <input type="range" id="rngThr" min="-60" max="-15" step="1" value="-38">
+          <div class="hint">Todo lo que quede por debajo de este nivel se considera silencio. Si corta palabras flojas, baja el umbral (más negativo).</div>
+        </div>
+
+        <div class="ctl">
+          <div class="row"><label for="rngMin">Duración mínima de pausa</label><span class="val" id="valMin">0,35 s</span></div>
+          <input type="range" id="rngMin" min="0.1" max="2" step="0.05" value="0.35">
+          <div class="hint">Las pausas más cortas que esto se respetan: son el ritmo natural al hablar.</div>
+        </div>
+
+        <div class="ctl">
+          <div class="row"><label for="rngPad">Margen de respiración</label><span class="val" id="valPad">120 ms</span></div>
+          <input type="range" id="rngPad" min="0" max="600" step="10" value="120">
+          <div class="hint">Colchón antes y después de cada frase para no comerse consonantes ni respiraciones.</div>
+        </div>
+
+        <div class="ctl">
+          <div class="row"><label for="rngMerge">Fusión de clips cercanos</label><span class="val" id="valMerge">0,30 s</span></div>
+          <input type="range" id="rngMerge" min="0" max="2" step="0.05" value="0.3">
+          <div class="hint">Si dos frases quedan a menos de esto, se unen en un solo clip y esa pausa no se toca.</div>
+        </div>
+
+        <div class="ctl" style="margin-bottom:6px">
+          <div class="row"><label>Tratamiento de las pausas</label></div>
+          <div class="treat">
+            <label><input type="radio" name="treat" value="eliminar" checked><b>Eliminar por completo</b>
+              <span>Corte directo tipo jump cut: ritmo ágil, ideal para YouTube y reels.</span></label>
+            <label><input type="radio" name="treat" value="compactar"><b>Compactar la pausa</b>
+              <span>Deja una pausa breve y uniforme: suena más natural en podcast y clases.</span></label>
+          </div>
+        </div>
+
+        <div class="ctl" id="ctlResidual" hidden>
+          <div class="row"><label for="rngRes">Pausa que se deja</label><span class="val" id="valRes">0,35 s</span></div>
+          <input type="range" id="rngRes" min="0.05" max="1" step="0.05" value="0.35">
+          <div class="hint">Cada silencio detectado se acorta hasta durar esto, ni más ni menos.</div>
+        </div>
+
+        <div class="ctlrow">
+          <button class="btn small" id="btnReset" type="button">Reiniciar ajustes</button>
+        </div>
+      </section>
+
+      <!-- Exportación -->
+      <section class="card" id="cardExport">
+        <h2>Exportar</h2>
+        <p class="sub">Todo se genera en tu navegador y se descarga directamente.</p>
+
+        <div class="explabel">Vídeo limpio</div>
+        <div class="expgrid">
+          <button class="btn primary wide" id="btnExpVideo" type="button">🎬 Exportar vídeo sin silencios</button>
+        </div>
+        <p class="sub" style="margin:8px 0 0" id="videoNote">Se graba en tiempo real mientras suena (no cambies de pestaña). El formato será MP4 o WebM según lo que admita tu navegador.</p>
+
+        <div class="explabel">Audio limpio</div>
+        <div class="expgrid">
+          <button class="btn green" id="btnExpWav" type="button">⬇ WAV</button>
+          <button class="btn green" id="btnExpMp3" type="button">⬇ MP3 · 192 kb/s</button>
+        </div>
+
+        <div class="explabel">Lista de cortes para tu editor</div>
+        <div class="expgrid">
+          <button class="btn" type="button" data-exp="edl">EDL</button>
+          <button class="btn" type="button" data-exp="fcpxml">Final Cut · FCPXML</button>
+          <button class="btn" type="button" data-exp="premiere">Premiere · XML</button>
+          <button class="btn" type="button" data-exp="audacity">Audacity · Etiquetas</button>
+          <button class="btn wide" type="button" data-exp="srt">SRT · Marcas de los tramos conservados</button>
+        </div>
+        <p class="sub" style="margin:8px 0 0">La lista de cortes no recodifica nada: importa el archivo en tu editor y los cortes ya vienen hechos sobre el original.</p>
+
+        <div class="progress" id="progress">
+          <div class="bar"><i id="progBar"></i></div>
+          <div class="ptext"><span id="progText">Preparando…</span>
+            <button class="btn small danger" id="btnCancel" type="button" hidden>Cancelar</button></div>
+        </div>
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- Notas -->
+      <section class="card notes" id="cardNotes">
+        <h2 style="color:var(--txt)">Ten en cuenta</h2>
+        <ul>
+          <li><b>Nada se sube:</b> el análisis y la exportación ocurren en este dispositivo. Con archivos muy largos (más de una hora) el navegador puede quedarse sin memoria.</li>
+          <li><b>Formatos:</b> se puede abrir lo que tu navegador sepa decodificar. Un MOV con vídeo HEVC, por ejemplo, puede fallar en algunos navegadores; si pasa, conviértelo a MP4 (H.264 + AAC) y vuelve a intentarlo.</li>
+          <li><b>Vídeo exportado:</b> se graba en tiempo real a la resolución original. En Safari de iPhone esta grabación puede no estar disponible; en ese caso exporta el audio limpio o la lista de cortes para tu editor.</li>
+          <li><b>Atajos:</b> <kbd>Espacio</kbd> reproducir/pausar · <kbd>S</kbd> saltar silencios sí/no · <kbd>←</kbd><kbd>→</kbd> avanzar o retroceder 5 s.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="dropOverlay"><div class="box">Suelta el archivo aquí<small>Vídeo MP4, WebM o MOV · Audio MP3, WAV, M4A u OGG</small></div></div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
+function fmtT(s){if(!isFinite(s)||s<0)s=0;var m=Math.floor(s/60),r=s-m*60;
+  return m+":"+(r<10?"0":"")+r.toFixed(1)}
+function fmtDur(s){if(s<60)return s.toFixed(1).replace(".",",")+" s";
+  var m=Math.floor(s/60),r=Math.round(s-m*60);if(r===60){m++;r=0}
+  return m+" min "+(r<10?"0":"")+r+" s"}
+function fmtBytes(b){if(b<1024)return b+" B";if(b<1048576)return (b/1024).toFixed(0)+" KB";
+  return (b/1048576).toFixed(1).replace(".",",")+" MB"}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){
+  return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function baseName(n){return n.replace(/\.[^.]+$/,"")||"grabacion"}
+
+var S={
+  name:"muestra-vlog.wav", isVideo:false, buffer:null, duration:0,
+  blockDb:null, blockDur:0.01, peaks:null, segments:[], objectUrl:null,
+  size:0, width:0, height:0, filter:"todos", exporting:false, cancelExport:false
+};
+var audioCtx=null;
+function getCtx(){if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();return audioCtx}
+function media(){return S.isVideo?$("videoEl"):$("audioEl")||$("videoEl")}
+/* elemento de audio oculto, creado al vuelo para no duplicar controles */
+var audioEl=document.createElement("audio");audioEl.id="audioEl";audioEl.preload="auto";audioEl.hidden=true;
+document.body.appendChild(audioEl);
+function activeMedia(){return S.isVideo?$("videoEl"):audioEl}
+
+function params(){
+  return{
+    thr:parseFloat($("rngThr").value),
+    minPause:parseFloat($("rngMin").value),
+    pad:parseFloat($("rngPad").value)/1000,
+    merge:parseFloat($("rngMerge").value),
+    treat:document.querySelector('input[name="treat"]:checked').value,
+    residual:parseFloat($("rngRes").value)
+  };
+}
+function showStatus(msg,kind){
+  var el=$("status");el.textContent=msg;el.className="status on"+(kind?" "+kind:"");
+}
+function hideStatus(){$("status").className="status"}
+function setProgress(frac,text,cancellable){
+  var p=$("progress");
+  if(frac===null){p.className="progress";return}
+  p.className="progress on";
+  $("progBar").style.width=Math.round(clamp(frac,0,1)*100)+"%";
+  $("progText").textContent=text||"";
+  $("btnCancel").hidden=!cancellable;
+}
+function download(blob,filename){
+  var url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},4000);
+}
+
+/* ================= análisis ================= */
+function buildAnalysisData(buffer){
+  var dur=buffer.duration,ch=buffer.numberOfChannels,sr=buffer.sampleRate;
+  var blockDur=dur>900?0.02:0.01;
+  var nBlocks=Math.max(1,Math.ceil(dur/blockDur));
+  var sums=[];for(var c=0;c<ch;c++)sums.push(new Float64Array(nBlocks));
+  var nPeaks=2600,peaks=new Float32Array(nPeaks);
+  var total=buffer.length;
+  for(var c2=0;c2<ch;c2++){
+    var data=buffer.getChannelData(c2);
+    for(var i=0;i<total;i++){
+      var v=data[i],t=i/sr;
+      var b=Math.min(nBlocks-1,(t/blockDur)|0);
+      sums[c2][b]+=v*v;
+      var pk=Math.min(nPeaks-1,((i/total)*nPeaks)|0),av=Math.abs(v);
+      if(av>peaks[pk])peaks[pk]=av;
+    }
+  }
+  var db=new Float32Array(nBlocks),spb=sr*blockDur;
+  for(var b2=0;b2<nBlocks;b2++){
+    var best=0;
+    for(var c3=0;c3<ch;c3++)best=Math.max(best,sums[c3][b2]/spb);
+    db[b2]=best>0?10*Math.log10(best):-120;
+  }
+  S.blockDb=db;S.blockDur=blockDur;S.peaks=peaks;
+}
+function meanDb(start,end){
+  if(!S.blockDb)return-120;
+  var a=clamp(Math.floor(start/S.blockDur),0,S.blockDb.length-1);
+  var b=clamp(Math.ceil(end/S.blockDur),a+1,S.blockDb.length);
+  var sum=0;for(var i=a;i<b;i++)sum+=Math.pow(10,S.blockDb[i]/10);
+  var m=sum/(b-a);return m>0?Math.max(-99,10*Math.log10(m)):-99;
+}
+function analyze(){
+  if(!S.buffer)return;
+  var p=params(),dur=S.duration,db=S.blockDb,bd=S.blockDur,n=db.length;
+  /* tramos de silencio candidatos a corte */
+  var cuts=[],i=0;
+  while(i<n){
+    if(db[i]<p.thr){
+      var j=i;while(j<n&&db[j]<p.thr)j++;
+      var s=i*bd,e=Math.min(dur,j*bd);
+      if(e-s>=p.minPause)cuts.push([s,e]);
+      i=j;
+    }else i++;
+  }
+  /* regiones de voz = complemento, con margen de respiración */
+  var voice=[],cursor=0;
+  cuts.forEach(function(c){
+    if(c[0]>cursor)voice.push([cursor,c[0]]);
+    cursor=Math.max(cursor,c[1]);
+  });
+  if(cursor<dur)voice.push([cursor,dur]);
+  voice=voice.map(function(v){
+    return[clamp(v[0]-p.pad,0,dur),clamp(v[1]+p.pad,0,dur)];
+  });
+  /* fusión de clips cercanos (y solapes por el margen) */
+  var merged=[];
+  voice.forEach(function(v){
+    var last=merged[merged.length-1];
+    if(last&&v[0]-last[1]<Math.max(p.merge,0.001))last[1]=Math.max(last[1],v[1]);
+    else merged.push([v[0],v[1]]);
+  });
+  /* si el hueco que quedaría por cortar es minúsculo, se conserva entero */
+  var finalVoice=[];
+  merged.forEach(function(v){
+    var last=finalVoice[finalVoice.length-1];
+    if(last&&v[0]-last[1]<0.05)last[1]=v[1];
+    else finalVoice.push([v[0],v[1]]);
+  });
+  /* lista alterna voz/silencio cubriendo toda la línea de tiempo */
+  var segs=[],cur=0;
+  finalVoice.forEach(function(v){
+    if(v[0]>cur+0.001)segs.push({start:cur,end:v[0],type:"silencio",keep:false});
+    segs.push({start:v[0],end:v[1],type:"voz",keep:true});
+    cur=v[1];
+  });
+  if(cur<dur-0.001)segs.push({start:cur,end:dur,type:"silencio",keep:false});
+  if(!segs.length)segs.push({start:0,end:dur,type:"silencio",keep:false});
+  segs.forEach(function(sg){sg.db=meanDb(sg.start,sg.end)});
+  S.segments=segs;
+  renderAll();
+}
+/* rangos que suenan en el resultado, según tratamiento y edición manual */
+function keptRanges(){
+  var p=params(),out=[];
+  S.segments.forEach(function(sg){
+    if(sg.keep)out.push([sg.start,sg.end]);
+    else if(sg.type==="silencio"&&p.treat==="compactar"){
+      var e=Math.min(sg.end,sg.start+p.residual);
+      if(e>sg.start+0.005)out.push([sg.start,e]);
+    }
+  });
+  var merged=[];
+  out.forEach(function(r){
+    var last=merged[merged.length-1];
+    if(last&&r[0]-last[1]<0.002)last[1]=Math.max(last[1],r[1]);
+    else merged.push([r[0],r[1]]);
+  });
+  return merged;
+}
+function cleanDuration(){
+  return keptRanges().reduce(function(a,r){return a+(r[1]-r[0])},0);
+}
+</script>
+<script>
+/* ================= representación ================= */
+function renderStats(){
+  var clean=cleanDuration(),saved=Math.max(0,S.duration-clean);
+  var p=params();
+  var cuts=S.segments.filter(function(sg){
+    if(sg.type!=="silencio"||sg.keep)return false;
+    var removed=(sg.end-sg.start)-(p.treat==="compactar"?Math.min(p.residual,sg.end-sg.start):0);
+    return removed>0.01;
+  }).length;
+  $("stOrig").textContent=fmtDur(S.duration);
+  $("stClean").textContent=fmtDur(clean);
+  $("stSaved").innerHTML=fmtDur(saved)+(S.duration>0?
+    ' <small>('+Math.round(saved/S.duration*100)+' %)</small>':"");
+  $("stCuts").textContent=cuts;
+  $("saveBar").style.width=(S.duration>0?saved/S.duration*100:0)+"%";
+  var kept=S.segments.filter(function(s){return s.keep}).length;
+  $("saveNote").textContent=cuts===0
+    ?"No se ha detectado ninguna pausa que cortar con estos ajustes. Prueba a subir el umbral."
+    :kept+" tramos de voz conservados · "+cuts+(cuts===1?" pausa recortada":" pausas recortadas")+
+     (p.treat==="compactar"?" a "+String(p.residual).replace(".",",")+" s cada una.":".");
+  $("tDur").textContent=fmtT(S.duration);
+  var noClean=clean<0.05;
+  $("btnExpWav").disabled=noClean;$("btnExpMp3").disabled=noClean;
+  $("btnExpVideo").disabled=noClean||!S.isVideo;
+  $("videoNote").textContent=!S.isVideo
+    ?"Has cargado un audio, así que no hay vídeo que exportar. El audio limpio y la lista de cortes sí están disponibles."
+    :"Se graba en tiempo real mientras suena (no cambies de pestaña). El formato será MP4 o WebM según lo que admita tu navegador.";
+}
+function segLabel(sg){
+  var p=params();
+  if(sg.keep)return sg.type==="voz"?"Voz conservada":"Silencio conservado";
+  if(sg.type==="voz")return"Voz cortada";
+  return p.treat==="compactar"?"Pausa compactada":"Silencio cortado";
+}
+function renderSegments(){
+  var list=$("segList");list.innerHTML="";
+  var shown=S.segments.filter(function(sg){
+    return S.filter==="todos"||sg.type===S.filter;
+  });
+  if(!shown.length){
+    list.innerHTML='<div class="empty">Ningún tramo de este tipo con los ajustes actuales.</div>';
+    return;
+  }
+  var cap=600,frag=document.createDocumentFragment();
+  shown.slice(0,cap).forEach(function(sg){
+    var idx=S.segments.indexOf(sg);
+    var row=document.createElement("div");
+    row.className="seg "+(sg.keep?"keep":"cut");
+    var tag=document.createElement("span");tag.className="tag";tag.textContent=segLabel(sg);
+    var times=document.createElement("span");times.className="times";
+    times.innerHTML="<b>"+fmtT(sg.start)+"</b> → <b>"+fmtT(sg.end)+"</b> · "+
+      (sg.end-sg.start).toFixed(2).replace(".",",")+" s · "+
+      sg.db.toFixed(1).replace(".",",")+" dB";
+    var bGo=document.createElement("button");bGo.className="btn small";bGo.type="button";
+    bGo.textContent="Ir";
+    bGo.addEventListener("click",function(){seekTo(sg.start+0.01)});
+    var bTg=document.createElement("button");bTg.className="btn small";bTg.type="button";
+    bTg.textContent=sg.keep?"Cortar":"Conservar";
+    bTg.addEventListener("click",function(){
+      sg.keep=!sg.keep;renderAll();
+    });
+    row.appendChild(tag);row.appendChild(times);row.appendChild(bGo);row.appendChild(bTg);
+    frag.appendChild(row);
+  });
+  list.appendChild(frag);
+  if(shown.length>cap){
+    var note=document.createElement("div");note.className="empty";
+    note.textContent="Mostrando "+cap+" de "+shown.length+" tramos. Ajusta la detección para reducir el número de cortes.";
+    list.appendChild(note);
+  }
+}
+function drawWave(){
+  var cv=$("wave");if(!cv||!S.peaks)return;
+  var dpr=window.devicePixelRatio||1;
+  var w=cv.clientWidth,h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  var ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  var rulerH=17,stripH=19,top=rulerH+stripH,plotH=h-top-6,mid=top+plotH/2;
+  var dur=Math.max(S.duration,0.001),p=params();
+  var X=function(t){return t/dur*w};
+  /* fondos de tramo + banda superior */
+  ctx.font="600 10.5px 'JetBrains Mono',monospace";ctx.textAlign="center";
+  S.segments.forEach(function(sg){
+    var x0=X(sg.start),x1=X(sg.end);
+    var cut=!sg.keep;
+    ctx.fillStyle=cut?"rgba(251,77,109,.13)":"rgba(46,230,168,.05)";
+    ctx.fillRect(x0,top,Math.max(1,x1-x0),plotH);
+    ctx.fillStyle=cut?"rgba(251,77,109,.30)":"rgba(46,230,168,.22)";
+    ctx.fillRect(x0,rulerH,Math.max(1,x1-x0),stripH-3);
+    if(x1-x0>44){
+      ctx.fillStyle=cut?"#ff8fa5":"#2ee6a8";
+      ctx.fillText((cut?"✂ ":"")+(sg.end-sg.start).toFixed(1).replace(".",",")+"s",(x0+x1)/2,rulerH+12);
+    }
+  });
+  /* regla de tiempos */
+  var steps=[0.5,1,2,5,10,15,30,60,120,300,600],step=steps[steps.length-1];
+  for(var i=0;i<steps.length;i++){if(dur/steps[i]<=14){step=steps[i];break}}
+  ctx.fillStyle="#647892";ctx.textAlign="left";
+  for(var t=0;t<=dur+0.001;t+=step){
+    var x=X(t);
+    ctx.fillRect(x,rulerH-4,1,4);
+    ctx.fillText(fmtT(t),Math.min(x+3,w-34),11);
+  }
+  /* onda */
+  var peaks=S.peaks,n=peaks.length;
+  var segAt=function(tt){
+    for(var k=0;k<S.segments.length;k++)
+      if(tt>=S.segments[k].start&&tt<S.segments[k].end)return S.segments[k];
+    return S.segments[S.segments.length-1];
+  };
+  var cols=Math.max(1,Math.floor(w));
+  for(var cx=0;cx<cols;cx++){
+    var t0=cx/cols*dur,t1=(cx+1)/cols*dur;
+    var a=Math.floor(t0/dur*n),b=Math.max(a+1,Math.ceil(t1/dur*n)),mx=0;
+    for(var q=a;q<b&&q<n;q++)mx=Math.max(mx,peaks[q]);
+    var sg=segAt((t0+t1)/2);
+    ctx.fillStyle=sg&&!sg.keep?"rgba(251,77,109,.55)":"#22d3ee";
+    var amp=Math.max(1.2,mx*(plotH/2-3));
+    ctx.fillRect(cx,mid-amp,1,amp*2);
+  }
+  /* líneas de umbral */
+  var thrAmp=Math.pow(10,p.thr/20)*(plotH/2-3);
+  ctx.strokeStyle="rgba(251,191,36,.85)";ctx.setLineDash([5,4]);ctx.lineWidth=1;
+  [mid-thrAmp,mid+thrAmp].forEach(function(y){
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  ctx.fillStyle="#fbbf24";ctx.textAlign="right";
+  ctx.fillText(p.thr+" dB",w-6,mid-thrAmp-5);
+  /* cursor de reproducción */
+  var ct=activeMedia().currentTime||0;
+  if(ct>0){
+    ctx.fillStyle="#ffffff";ctx.fillRect(X(ct)-0.75,top-2,1.5,plotH+4);
+    ctx.beginPath();ctx.moveTo(X(ct)-5,top-2);ctx.lineTo(X(ct)+5,top-2);ctx.lineTo(X(ct),top+5);
+    ctx.closePath();ctx.fill();
+  }
+}
+function renderAll(){renderStats();renderSegments();drawWave()}
+
+/* ================= transporte ================= */
+function seekTo(t){
+  var m=activeMedia();
+  m.currentTime=clamp(t,0,Math.max(0,S.duration-0.02));
+  $("tCur").textContent=fmtT(m.currentTime);drawWave();
+}
+var rafId=null;
+function tick(){
+  var m=activeMedia();
+  $("tCur").textContent=fmtT(m.currentTime||0);
+  if(!m.paused&&!m.ended){
+    if($("chkSkip").checked&&!S.exporting&&S.segments.length){
+      var t=m.currentTime,ranges=keptRanges(),inside=false,next=null;
+      for(var i=0;i<ranges.length;i++){
+        if(t>=ranges[i][0]-0.03&&t<ranges[i][1]-0.02){inside=true;break}
+        if(ranges[i][0]>t){next=ranges[i][0];break}
+      }
+      if(!inside){
+        if(next!==null)m.currentTime=next+0.001;
+        else if(t<S.duration-0.05){m.pause();m.currentTime=S.duration}
+      }
+    }
+    drawWave();
+    rafId=requestAnimationFrame(tick);
+  }else rafId=null;
+}
+function startTick(){if(rafId===null)rafId=requestAnimationFrame(tick)}
+function bindMedia(m){
+  m.addEventListener("play",function(){
+    $("btnPlay").textContent="⏸ Pausar";startTick();
+  });
+  m.addEventListener("pause",function(){$("btnPlay").textContent="▶ Reproducir";drawWave()});
+  m.addEventListener("ended",function(){$("btnPlay").textContent="▶ Reproducir";drawWave()});
+  m.addEventListener("timeupdate",function(){
+    $("tCur").textContent=fmtT(m.currentTime||0);
+    if(m.paused)drawWave();
+  });
+  m.addEventListener("loadedmetadata",function(){
+    if(S.isVideo&&m.videoWidth){S.width=m.videoWidth;S.height=m.videoHeight;updateFileInfo()}
+  });
+}
+bindMedia($("videoEl"));bindMedia(audioEl);
+$("btnPlay").addEventListener("click",function(){
+  var m=activeMedia();
+  if(m.paused){
+    if(m.ended||m.currentTime>=S.duration-0.05)m.currentTime=0;
+    if($("chkSkip").checked){
+      var ranges=keptRanges(),t=m.currentTime;
+      for(var i=0;i<ranges.length;i++){
+        if(t<ranges[i][0]-0.03){m.currentTime=ranges[i][0]+0.001;break}
+        if(t<ranges[i][1])break;
+      }
+    }
+    m.playbackRate=parseFloat($("selSpeed").value);
+    m.play().catch(function(e){showStatus("El navegador no ha dejado reproducir: "+e.message,"err")});
+  }else m.pause();
+});
+$("btnStop").addEventListener("click",function(){activeMedia().pause();seekTo(0)});
+$("btnNext").addEventListener("click",function(){
+  var t=activeMedia().currentTime,target=null;
+  S.segments.forEach(function(sg){
+    if(target===null&&sg.type==="silencio"&&!sg.keep&&sg.end>t+0.05)target=sg.end;
+  });
+  if(target!==null)seekTo(Math.min(target,S.duration-0.02));
+  else showStatus("No quedan más cortes por delante.","ok");
+});
+$("selSpeed").addEventListener("change",function(){
+  activeMedia().playbackRate=parseFloat(this.value);
+});
+/* tocar / arrastrar sobre la onda */
+(function(){
+  var cv=$("wave"),dragging=false;
+  function posToTime(e){
+    var r=cv.getBoundingClientRect();
+    return clamp((e.clientX-r.left)/r.width,0,1)*S.duration;
+  }
+  cv.addEventListener("pointerdown",function(e){
+    dragging=true;cv.setPointerCapture(e.pointerId);seekTo(posToTime(e));
+  });
+  cv.addEventListener("pointermove",function(e){if(dragging)seekTo(posToTime(e))});
+  cv.addEventListener("pointerup",function(){dragging=false});
+  cv.addEventListener("dblclick",function(e){
+    var t=posToTime(e);
+    for(var i=0;i<S.segments.length;i++){
+      var sg=S.segments[i];
+      if(t>=sg.start&&t<sg.end){sg.keep=!sg.keep;renderAll();
+        showStatus("Tramo "+fmtT(sg.start)+" → "+fmtT(sg.end)+": ahora se "+
+          (sg.keep?"conserva.":"corta."),"ok");break}
+    }
+  });
+})();
+if(window.ResizeObserver)new ResizeObserver(function(){drawWave()}).observe($("wave"));
+document.addEventListener("keydown",function(e){
+  var tag=(e.target&&e.target.tagName)||"";
+  if(tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA")return;
+  if(e.code==="Space"){e.preventDefault();$("btnPlay").click()}
+  else if(e.key==="s"||e.key==="S"){$("chkSkip").checked=!$("chkSkip").checked;
+    showStatus("Saltar silencios al reproducir: "+($("chkSkip").checked?"sí.":"no."),"ok")}
+  else if(e.key==="ArrowRight")seekTo(activeMedia().currentTime+5);
+  else if(e.key==="ArrowLeft")seekTo(activeMedia().currentTime-5);
+});
+
+/* ================= ajustes y perfiles ================= */
+function syncLabels(){
+  var p=params();
+  $("valThr").textContent="−"+Math.abs(p.thr)+" dB";
+  $("valMin").textContent=p.minPause.toFixed(2).replace(".",",")+" s";
+  $("valPad").textContent=Math.round(p.pad*1000)+" ms";
+  $("valMerge").textContent=p.merge.toFixed(2).replace(".",",")+" s";
+  $("valRes").textContent=p.residual.toFixed(2).replace(".",",")+" s";
+  $("ctlResidual").hidden=p.treat!=="compactar";
+}
+function clearProfile(){
+  document.querySelectorAll("#profiles .chip").forEach(function(c){c.classList.remove("on")});
+}
+["rngThr","rngMin","rngPad","rngMerge","rngRes"].forEach(function(id){
+  $(id).addEventListener("input",function(){clearProfile();syncLabels();analyze()});
+});
+document.querySelectorAll('input[name="treat"]').forEach(function(r){
+  r.addEventListener("change",function(){clearProfile();syncLabels();analyze()});
+});
+var PROFILES={
+  youtube:{thr:-38,min:0.35,pad:120,merge:0.3,treat:"eliminar",res:0.35},
+  podcast:{thr:-42,min:0.6,pad:250,merge:0.5,treat:"compactar",res:0.35},
+  reels:{thr:-34,min:0.2,pad:60,merge:0.15,treat:"eliminar",res:0.2},
+  clases:{thr:-45,min:0.9,pad:350,merge:0.8,treat:"compactar",res:0.5}
+};
+function applyProfile(name,btn){
+  var pr=PROFILES[name];if(!pr)return;
+  $("rngThr").value=pr.thr;$("rngMin").value=pr.min;$("rngPad").value=pr.pad;
+  $("rngMerge").value=pr.merge;$("rngRes").value=pr.res;
+  document.querySelector('input[name="treat"][value="'+pr.treat+'"]').checked=true;
+  clearProfile();if(btn)btn.classList.add("on");
+  syncLabels();analyze();
+}
+document.querySelectorAll("[data-profile]").forEach(function(b){
+  b.addEventListener("click",function(){applyProfile(b.getAttribute("data-profile"),b)});
+});
+$("btnAutoThr").addEventListener("click",function(){
+  if(!S.blockDb)return;
+  var sorted=Array.prototype.slice.call(S.blockDb).sort(function(a,b){return a-b});
+  var noise=sorted[Math.floor(sorted.length*0.10)];
+  var thr=Math.round(clamp(noise+14,-52,-26));
+  $("rngThr").value=thr;clearProfile();syncLabels();analyze();
+  showStatus("Ruido de fondo estimado en "+Math.round(noise)+" dB; umbral puesto en "+thr+" dB.","ok");
+});
+$("btnReset").addEventListener("click",function(){
+  applyProfile("youtube",document.querySelector('[data-profile="youtube"]'));
+});
+$("btnRestore").addEventListener("click",function(){analyze();
+  showStatus("Segmentos restaurados a la detección automática.","ok")});
+document.querySelectorAll("[data-filter]").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll("[data-filter]").forEach(function(x){x.classList.remove("on")});
+    b.classList.add("on");S.filter=b.getAttribute("data-filter");renderSegments();
+  });
+});
+</script>
+<script>
+/* ================= carga de archivos ================= */
+function updateFileInfo(){
+  var parts=[];
+  if(S.isVideo&&S.width)parts.push("Vídeo "+S.width+"×"+S.height);
+  else parts.push(S.isVideo?"Vídeo":"Audio");
+  parts.push(fmtDur(S.duration));
+  if(S.buffer)parts.push(S.buffer.sampleRate+" Hz · "+
+    (S.buffer.numberOfChannels>1?"estéreo":"mono"));
+  if(S.size)parts.push(fmtBytes(S.size));
+  $("fileInfo").textContent=parts.join(" · ");
+  $("fileName").textContent=S.name;
+  $("audioName").textContent=S.name;
+  $("fileIcon").textContent=S.isVideo?"🎬":"🎙️";
+  $("fileBadge").textContent=(S.isVideo?"Vídeo ":"Audio ")+
+    (S.width?S.width+"×"+S.height+" · ":"")+fmtT(S.duration);
+}
+function setMediaSource(url,isVideo){
+  $("videoEl").hidden=!isVideo;
+  $("audioArt").hidden=isVideo;
+  var m=isVideo?$("videoEl"):audioEl;
+  var other=isVideo?audioEl:$("videoEl");
+  other.pause();other.removeAttribute("src");other.load();
+  m.src=url;m.playbackRate=parseFloat($("selSpeed").value);
+}
+function adoptBuffer(buffer,name,isVideo,size){
+  S.buffer=buffer;S.duration=buffer.duration;S.name=name;
+  S.isVideo=isVideo;S.size=size||0;
+  if(!isVideo){S.width=0;S.height=0}
+  buildAnalysisData(buffer);
+  updateFileInfo();hideStatus();analyze();seekTo(0);
+}
+async function loadFile(file){
+  if(!file)return;
+  var ext=(file.name.split(".").pop()||"").toLowerCase();
+  var isVideo=file.type.indexOf("video/")===0||["mp4","webm","mov"].indexOf(ext)>=0;
+  showStatus("Leyendo «"+file.name+"» y analizando el audio en tu navegador…");
+  try{
+    var buf=await file.arrayBuffer();
+    var ctx=getCtx();
+    var decoded=await ctx.decodeAudioData(buf.slice(0));
+    if(S.objectUrl)URL.revokeObjectURL(S.objectUrl);
+    S.objectUrl=URL.createObjectURL(file);
+    S.width=0;S.height=0;
+    setMediaSource(S.objectUrl,isVideo);
+    adoptBuffer(decoded,file.name,isVideo,file.size);
+    showStatus("«"+file.name+"» cargado. Ajusta la detección o exporta directamente.","ok");
+  }catch(err){
+    showStatus("Tu navegador no ha podido decodificar el audio de «"+file.name+
+      "». Suele pasar con MOV en HEVC o códecs poco comunes: conviértelo a MP4 (H.264 + AAC) "+
+      "o extrae el audio en MP3/WAV y vuelve a intentarlo.","err");
+  }
+}
+$("btnOpen").addEventListener("click",function(){$("fileInput").click()});
+$("fileInput").addEventListener("change",function(){
+  if(this.files&&this.files[0])loadFile(this.files[0]);
+  this.value="";
+});
+var dragCount=0;
+window.addEventListener("dragenter",function(e){
+  e.preventDefault();dragCount++;$("dropOverlay").className="on";
+});
+window.addEventListener("dragleave",function(e){
+  e.preventDefault();dragCount--;if(dragCount<=0){dragCount=0;$("dropOverlay").className=""}
+});
+window.addEventListener("dragover",function(e){e.preventDefault()});
+window.addEventListener("drop",function(e){
+  e.preventDefault();dragCount=0;$("dropOverlay").className="";
+  if(e.dataTransfer.files&&e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);
+});
+
+/* ================= muestra de prueba ================= */
+function makeSample(){
+  var sr=44100,dur=15,ctx=getCtx();
+  var buffer=ctx.createBuffer(2,sr*dur,sr);
+  /* frases con silencios entre medias, como un vlog con pausas */
+  var phrases=[[0.2,2.9],[4.7,7.3],[9.2,11.8],[13.2,14.9]];
+  for(var ch=0;ch<2;ch++){
+    var d=buffer.getChannelData(ch),phase=ch*0.4;
+    for(var i=0;i<d.length;i++){
+      var t=i/sr,v=(Math.random()-0.5)*0.0006; /* suelo de ruido casi inaudible */
+      for(var k=0;k<phrases.length;k++){
+        var a=phrases[k][0],b=phrases[k][1];
+        if(t>=a&&t<=b){
+          var lt=t-a;
+          var f0=118+26*Math.sin(lt*2.1+k*1.7)+10*Math.sin(lt*5.3);
+          var syll=0.55+0.45*Math.sin(lt*Math.PI*2*3.4+k);
+          var env=Math.min(1,lt/0.06)*Math.min(1,(b-t)/0.08);
+          var ph=2*Math.PI*f0*t+phase;
+          v+=env*syll*0.34*(Math.sin(ph)+0.55*Math.sin(2*ph+0.4)+
+             0.30*Math.sin(3*ph+1.1)+0.16*Math.sin(4*ph+2.0)+
+             0.08*Math.sin(6*ph))+(Math.random()-0.5)*0.012*env;
+        }
+      }
+      d[i]=clamp(v,-0.92,0.92);
+    }
+  }
+  return buffer;
+}
+function loadSample(){
+  var buffer=makeSample();
+  var wav=encodeWav([buffer.getChannelData(0),buffer.getChannelData(1)],buffer.sampleRate);
+  if(S.objectUrl)URL.revokeObjectURL(S.objectUrl);
+  S.objectUrl=URL.createObjectURL(wav);
+  S.width=0;S.height=0;
+  setMediaSource(S.objectUrl,false);
+  adoptBuffer(buffer,"muestra-vlog.wav",false,wav.size);
+  $("fileInfo").textContent="Muestra generada en la página · "+fmtDur(S.duration)+
+    " · frases con pausas para probar los cortes";
+  $("fileBadge").textContent="Muestra de prueba · "+fmtT(S.duration);
+}
+$("btnSample").addEventListener("click",function(){
+  loadSample();
+  showStatus("Muestra cargada: cuatro frases con pausas largas entre medias.","ok");
+});
+
+/* ================= exportación de audio ================= */
+function renderCleanAudio(){
+  var ranges=keptRanges(),sr=S.buffer.sampleRate;
+  var chans=Math.min(2,S.buffer.numberOfChannels);
+  var total=0;
+  ranges.forEach(function(r){total+=Math.round((r[1]-r[0])*sr)});
+  var out=[];for(var c=0;c<chans;c++)out.push(new Float32Array(total));
+  var fade=Math.round(0.004*sr),pos=0;
+  ranges.forEach(function(r){
+    var start=Math.round(r[0]*sr),len=Math.round((r[1]-r[0])*sr);
+    for(var c2=0;c2<chans;c2++){
+      var src=S.buffer.getChannelData(Math.min(c2,S.buffer.numberOfChannels-1));
+      for(var i=0;i<len;i++){
+        var g=1;
+        if(i<fade)g=i/fade;
+        else if(i>len-fade)g=Math.max(0,(len-i)/fade);
+        out[c2][pos+i]=(src[start+i]||0)*g;
+      }
+    }
+    pos+=len;
+  });
+  return{channels:out,sampleRate:sr};
+}
+function encodeWav(channels,sr){
+  var chans=channels.length,len=channels[0].length;
+  var bytes=44+len*chans*2,buf=new ArrayBuffer(bytes),v=new DataView(buf);
+  function wstr(off,s){for(var i=0;i<s.length;i++)v.setUint8(off+i,s.charCodeAt(i))}
+  wstr(0,"RIFF");v.setUint32(4,bytes-8,true);wstr(8,"WAVEfmt ");
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,chans,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*chans*2,true);
+  v.setUint16(32,chans*2,true);v.setUint16(34,16,true);
+  wstr(36,"data");v.setUint32(40,len*chans*2,true);
+  var off=44;
+  for(var i=0;i<len;i++)for(var c=0;c<chans;c++){
+    var s=clamp(channels[c][i],-1,1);
+    v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2;
+  }
+  return new Blob([buf],{type:"audio/wav"});
+}
+$("btnExpWav").addEventListener("click",function(){
+  try{
+    var r=renderCleanAudio();
+    download(encodeWav(r.channels,r.sampleRate),baseName(S.name)+"-sin-silencios.wav");
+    showStatus("Audio limpio en WAV descargado ("+fmtDur(cleanDuration())+").","ok");
+  }catch(e){showStatus("No se ha podido generar el WAV: "+e.message,"err")}
+});
+$("btnCancel").addEventListener("click",function(){S.cancelExport=true});
+$("btnExpMp3").addEventListener("click",async function(){
+  if(typeof lamejs==="undefined"){
+    showStatus("El codificador MP3 no se ha podido cargar (sin conexión?). Exporta en WAV, que siempre funciona.","err");
+    return;
+  }
+  var btn=this;btn.disabled=true;S.cancelExport=false;
+  try{
+    var r=renderCleanAudio(),chans=r.channels.length,len=r.channels[0].length;
+    var enc=new lamejs.Mp3Encoder(chans,r.sampleRate,192);
+    var parts=[],block=1152*16;
+    function to16(arr,from,n){
+      var o=new Int16Array(n);
+      for(var i=0;i<n;i++){var s=clamp(arr[from+i]||0,-1,1);o[i]=s<0?s*0x8000:s*0x7FFF}
+      return o;
+    }
+    for(var pos=0;pos<len;pos+=block){
+      if(S.cancelExport){setProgress(null);showStatus("Exportación MP3 cancelada.","err");btn.disabled=false;return}
+      var n=Math.min(block,len-pos),data;
+      if(chans===2)data=enc.encodeBuffer(to16(r.channels[0],pos,n),to16(r.channels[1],pos,n));
+      else data=enc.encodeBuffer(to16(r.channels[0],pos,n));
+      if(data.length)parts.push(new Uint8Array(data));
+      setProgress(pos/len,"Codificando MP3… "+Math.round(pos/len*100)+" %",true);
+      await new Promise(function(res){setTimeout(res,0)});
+    }
+    var tail=enc.flush();if(tail.length)parts.push(new Uint8Array(tail));
+    setProgress(null);
+    download(new Blob(parts,{type:"audio/mpeg"}),baseName(S.name)+"-sin-silencios.mp3");
+    showStatus("Audio limpio en MP3 descargado ("+fmtDur(cleanDuration())+").","ok");
+  }catch(e){setProgress(null);showStatus("No se ha podido generar el MP3: "+e.message,"err")}
+  btn.disabled=false;
+});
+
+/* ================= exportación de vídeo ================= */
+function waitEvent(el,name,timeout){
+  return new Promise(function(resolve){
+    var to=setTimeout(done,timeout||4000);
+    function done(){clearTimeout(to);el.removeEventListener(name,done);resolve()}
+    el.addEventListener(name,done);
+  });
+}
+$("btnExpVideo").addEventListener("click",async function(){
+  var video=$("videoEl");
+  if(!S.isVideo){showStatus("Carga primero un vídeo para exportarlo limpio.","err");return}
+  var capture=video.captureStream||video.mozCaptureStream;
+  if(!capture||typeof MediaRecorder==="undefined"){
+    showStatus("Este navegador no permite grabar el vídeo desde la página (pasa en Safari de iPhone). "+
+      "Exporta el audio limpio o la lista de cortes EDL/XML y monta el vídeo en tu editor.","err");
+    return;
+  }
+  var mimes=["video/mp4;codecs=avc1.640028,mp4a.40.2","video/mp4",
+             "video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  var mime="";
+  for(var i=0;i<mimes.length;i++)
+    if(MediaRecorder.isTypeSupported(mimes[i])){mime=mimes[i];break}
+  if(!mime){showStatus("Este navegador no ofrece ningún formato de grabación de vídeo utilizable.","err");return}
+  var ranges=keptRanges(),total=cleanDuration();
+  if(total<0.05){showStatus("No queda nada que conservar con estos ajustes.","err");return}
+  var btn=this;btn.disabled=true;S.exporting=true;S.cancelExport=false;
+  var wasTime=video.currentTime;
+  try{
+    var stream=capture.call(video);
+    var rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12000000,audioBitsPerSecond:192000});
+    var chunks=[];
+    rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+    var stopped=new Promise(function(res){rec.onstop=res});
+    video.pause();video.playbackRate=1;
+    rec.start(250);
+    if(rec.pause)rec.pause();
+    var doneDur=0;
+    for(var r=0;r<ranges.length;r++){
+      if(S.cancelExport)break;
+      video.currentTime=ranges[r][0]+0.001;
+      await waitEvent(video,"seeked",5000);
+      if(rec.resume&&rec.state==="paused")rec.resume();
+      await video.play();
+      await new Promise(function(resolve){
+        (function check(){
+          var elapsed=doneDur+Math.max(0,video.currentTime-ranges[r][0]);
+          setProgress(elapsed/total,
+            "Grabando vídeo limpio en tiempo real… "+fmtT(elapsed)+" / "+fmtT(total)+
+            " · no cambies de pestaña",true);
+          if(S.cancelExport||video.currentTime>=ranges[r][1]-0.02||video.ended)resolve();
+          else requestAnimationFrame(check);
+        })();
+      });
+      video.pause();
+      if(rec.pause&&rec.state==="recording")rec.pause();
+      doneDur+=ranges[r][1]-ranges[r][0];
+    }
+    if(rec.state!=="inactive")rec.stop();
+    await stopped;
+    setProgress(null);
+    if(S.cancelExport){
+      showStatus("Exportación de vídeo cancelada; no se ha descargado nada.","err");
+    }else{
+      var ext=mime.indexOf("mp4")>=0?"mp4":"webm";
+      download(new Blob(chunks,{type:mime.split(";")[0]}),
+        baseName(S.name)+"-sin-silencios."+ext);
+      showStatus("Vídeo limpio descargado en "+ext.toUpperCase()+" ("+fmtDur(total)+
+        "). Si tu editor no admite "+ext.toUpperCase()+", usa la lista de cortes.","ok");
+    }
+  }catch(e){
+    setProgress(null);
+    showStatus("La grabación del vídeo ha fallado: "+e.message+
+      ". Prueba con el audio limpio o la lista de cortes.","err");
+  }
+  S.exporting=false;btn.disabled=false;
+  video.currentTime=wasTime;
+});
+
+/* ================= listas de cortes ================= */
+var FPS=25;
+function tc(s){
+  var f=Math.round(s*FPS),fr=f%FPS,sec=Math.floor(f/FPS);
+  var ss=sec%60,mm=Math.floor(sec/60)%60,hh=Math.floor(sec/3600);
+  function p(n){return(n<10?"0":"")+n}
+  return p(hh)+":"+p(mm)+":"+p(ss)+":"+p(fr);
+}
+function frames(s){return Math.round(s*FPS)}
+function rational(s){return frames(s)+"/"+FPS+"s"}
+function srtTime(s){
+  var ms=Math.round((s%1)*1000),sec=Math.floor(s);
+  function p(n,l){n=String(n);while(n.length<(l||2))n="0"+n;return n}
+  return p(Math.floor(sec/3600))+":"+p(Math.floor(sec/60)%60)+":"+p(sec%60)+","+p(ms,3);
+}
+function timelineClips(){
+  /* tramos conservados con su posición en la línea limpia */
+  var out=[],pos=0;
+  keptRanges().forEach(function(r){
+    out.push({srcIn:r[0],srcOut:r[1],recIn:pos,recOut:pos+(r[1]-r[0])});
+    pos+=r[1]-r[0];
+  });
+  return out;
+}
+function makeEDL(){
+  var clips=timelineClips(),lines=["TITLE: "+baseName(S.name)+"-sin-silencios","FCM: NON-DROP FRAME",""];
+  clips.forEach(function(c,i){
+    var num=("00"+(i+1)).slice(-3);
+    lines.push(num+"  AX       "+(S.isVideo?"V":"A")+"     C        "+
+      tc(c.srcIn)+" "+tc(c.srcOut)+" "+tc(c.recIn)+" "+tc(c.recOut));
+    lines.push("* FROM CLIP NAME: "+S.name);
+  });
+  return lines.join("\r\n")+"\r\n";
+}
+function makeFCPXML(){
+  var clips=timelineClips(),total=cleanDuration();
+  var w=S.width||1920,h=S.height||1080;
+  var spine=clips.map(function(c,i){
+    return '        <asset-clip name="'+esc(baseName(S.name))+" "+(i+1)+'" ref="r1" offset="'+
+      rational(c.recIn)+'" duration="'+rational(c.srcOut-c.srcIn)+'" start="'+rational(c.srcIn)+'"/>';
+  }).join("\n");
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE fcpxml>\n'+
+  '<fcpxml version="1.9">\n  <resources>\n'+
+  '    <format id="r0" name="FFVideoFormat'+w+"x"+h+'p'+FPS+'" frameDuration="1/'+FPS+
+    's" width="'+w+'" height="'+h+'"/>\n'+
+  '    <asset id="r1" name="'+esc(baseName(S.name))+'" start="0s" duration="'+rational(S.duration)+
+    '" hasVideo="'+(S.isVideo?1:0)+'" hasAudio="1" format="r0" audioSources="1" audioChannels="'+
+    Math.min(2,S.buffer.numberOfChannels)+'" audioRate="'+S.buffer.sampleRate+'">\n'+
+  '      <media-rep kind="original-media" src="file:///'+esc(encodeURIComponent(S.name))+'"/>\n'+
+  '    </asset>\n  </resources>\n  <library>\n    <event name="Sin silencios">\n'+
+  '      <project name="'+esc(baseName(S.name))+'-sin-silencios">\n'+
+  '        <sequence format="r0" duration="'+rational(total)+'" tcStart="0s" tcFormat="NDF">\n'+
+  '          <spine>\n'+spine+'\n          </spine>\n        </sequence>\n'+
+  '      </project>\n    </event>\n  </library>\n</fcpxml>\n';
+}
+function makePremiereXML(){
+  var clips=timelineClips(),total=cleanDuration();
+  var w=S.width||1920,h=S.height||1080;
+  function clipItems(kind){
+    return clips.map(function(c,i){
+      return "          <clipitem id=\""+kind+"clip"+(i+1)+"\">\n"+
+      "            <name>"+esc(S.name)+"</name>\n"+
+      "            <duration>"+frames(S.duration)+"</duration>\n"+
+      "            <rate><timebase>"+FPS+"</timebase><ntsc>FALSE</ntsc></rate>\n"+
+      "            <start>"+frames(c.recIn)+"</start><end>"+frames(c.recOut)+"</end>\n"+
+      "            <in>"+frames(c.srcIn)+"</in><out>"+frames(c.srcOut)+"</out>\n"+
+      "            <file id=\"file1\"/>\n          </clipitem>";
+    }).join("\n");
+  }
+  var fileDef="            <file id=\"file1\">\n"+
+    "              <name>"+esc(S.name)+"</name>\n"+
+    "              <pathurl>file://localhost/"+esc(encodeURIComponent(S.name))+"</pathurl>\n"+
+    "              <rate><timebase>"+FPS+"</timebase><ntsc>FALSE</ntsc></rate>\n"+
+    "              <duration>"+frames(S.duration)+"</duration>\n"+
+    (S.isVideo?"              <media><video><samplecharacteristics><width>"+w+"</width><height>"+h+
+      "</height></samplecharacteristics></video>"+
+      "<audio><samplecharacteristics><depth>16</depth><samplerate>"+S.buffer.sampleRate+
+      "</samplerate></samplecharacteristics><channelcount>"+Math.min(2,S.buffer.numberOfChannels)+
+      "</channelcount></audio></media>\n":"")+
+    "            </file>\n";
+  /* el primer clip lleva la definición completa del archivo */
+  var videoTrack=S.isVideo?
+    "        <video>\n          <format><samplecharacteristics><width>"+w+"</width><height>"+h+
+    "</height></samplecharacteristics></format>\n          <track>\n"+
+    clipItems("v").replace('<file id="file1"/>',fileDef.trim())+
+    "\n          </track>\n        </video>\n":"";
+  var audioTrack="        <audio>\n          <track>\n"+
+    clipItems("a")+(S.isVideo?"": "")+"\n          </track>\n        </audio>\n";
+  if(!S.isVideo)audioTrack=audioTrack.replace('<file id="file1"/>',fileDef.trim());
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4">\n'+
+  "  <sequence id=\"sequence-1\">\n"+
+  "    <name>"+esc(baseName(S.name))+"-sin-silencios</name>\n"+
+  "    <duration>"+frames(total)+"</duration>\n"+
+  "    <rate><timebase>"+FPS+"</timebase><ntsc>FALSE</ntsc></rate>\n"+
+  "    <media>\n"+videoTrack+audioTrack+"    </media>\n"+
+  "  </sequence>\n</xmeml>\n";
+}
+function makeAudacity(){
+  return S.segments.map(function(sg){
+    return sg.start.toFixed(3)+"\t"+sg.end.toFixed(3)+"\t"+segLabel(sg);
+  }).join("\n")+"\n";
+}
+function makeSRT(){
+  return timelineClips().map(function(c,i){
+    return (i+1)+"\n"+srtTime(c.recIn)+" --> "+srtTime(c.recOut)+"\n"+
+      "[Voz conservada · original "+fmtT(c.srcIn)+"–"+fmtT(c.srcOut)+"]\n";
+  }).join("\n");
+}
+var EXPORTERS={
+  edl:{make:makeEDL,ext:"edl",type:"text/plain",label:"EDL"},
+  fcpxml:{make:makeFCPXML,ext:"fcpxml",type:"application/xml",label:"FCPXML para Final Cut"},
+  premiere:{make:makePremiereXML,ext:"xml",type:"application/xml",label:"XML para Premiere"},
+  audacity:{make:makeAudacity,ext:"txt",type:"text/plain",label:"etiquetas para Audacity"},
+  srt:{make:makeSRT,ext:"srt",type:"text/plain",label:"SRT de marcas"}
+};
+document.querySelectorAll("[data-exp]").forEach(function(b){
+  b.addEventListener("click",function(){
+    var ex=EXPORTERS[b.getAttribute("data-exp")];
+    if(!ex||!S.buffer)return;
+    if(cleanDuration()<0.05){
+      showStatus("No queda nada que conservar con estos ajustes; la lista saldría vacía.","err");
+      return;
+    }
+    download(new Blob([ex.make()],{type:ex.type+";charset=utf-8"}),
+      baseName(S.name)+"-cortes."+ex.ext);
+    showStatus("Lista de cortes ("+ex.label+") descargada. Al importarla, tu editor te pedirá localizar «"+
+      S.name+"».","ok");
+  });
+});
+
+/* ================= arranque ================= */
+syncLabels();
+document.querySelector('[data-profile="youtube"]').classList.add("on");
+loadSample();
+</script>
+</body>
+</html>
